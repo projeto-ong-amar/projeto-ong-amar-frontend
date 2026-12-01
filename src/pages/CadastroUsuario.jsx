@@ -34,7 +34,7 @@ export function CadastroUsuario({ onNavigate }) {
 
   const erroSenhaNaoCoincide = erro === 'As senhas não coincidem.';
   const erroSenhaInvalida = typeof erro === 'string' && erro.startsWith('Senha inválida.');
-  const erroGlobal = erro && !erroSenhaNaoCoincide && !erroSenhaInvalida;
+  const erroGlobal = erro && !erroSenhaNaoCoincide && !erroSenhaInvalida ? erro : '';
 
   return (
     <main className={styles.conteudo}>

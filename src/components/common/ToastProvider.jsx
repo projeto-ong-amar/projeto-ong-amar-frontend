@@ -13,9 +13,10 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(({ type = 'info', title, message, duration = 5000 }) => {
-    if (!message) return;
+    const normalizedMessage = typeof message === 'string' ? message.trim() : '';
+    if (!normalizedMessage) return;
     const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    setToasts((current) => [...current, { id, type, title, message }]);
+    setToasts((current) => [...current, { id, type, title, message: normalizedMessage }]);
     if (duration > 0) window.setTimeout(() => dismissToast(id), duration);
   }, [dismissToast]);
 

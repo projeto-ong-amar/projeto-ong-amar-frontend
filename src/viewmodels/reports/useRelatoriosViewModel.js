@@ -18,7 +18,7 @@ export function useRelatoriosViewModel() {
 
   async function handleBaixar(id) {
     setDownloadingId(id);
-    setFeedback(null);
+    setFeedback({ type: 'info', message: 'Gerando relatório...' });
     const controlador = new AbortController();
     controladorRef.current = controlador;
     let tempoEsgotado = false;
@@ -33,6 +33,7 @@ export function useRelatoriosViewModel() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      setFeedback({ type: 'success', message: 'Download do relatório iniciado com sucesso.' });
     } catch (err) {
       if (tempoEsgotado) {
         setFeedback({ type: 'warning', message: 'A geração do relatório demorou demais. Tente novamente.' });

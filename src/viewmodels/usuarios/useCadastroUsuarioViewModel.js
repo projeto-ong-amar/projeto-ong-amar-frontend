@@ -140,7 +140,8 @@ export function useCadastroUsuarioViewModel() {
       }
       setFormulario(formularioInicial);
     } catch (error) {
-      setErro(error.message || 'Não foi possível cadastrar o usuário.');
+      const mensagem = typeof error?.message === 'string' ? error.message.trim() : '';
+      setErro(mensagem || 'Não foi possível cadastrar o usuário.');
     } finally {
       setEnviando(false);
     }
@@ -177,7 +178,8 @@ export function useCadastroUsuarioViewModel() {
         setErro('Usuário alterado, mas não foi possível atualizar a lista. Atualize a página.');
       }
     } catch (error) {
-      setErroModal(error.message || 'Não foi possível alterar o usuário.');
+      const mensagem = typeof error?.message === 'string' ? error.message.trim() : '';
+      setErroModal(mensagem || 'Não foi possível alterar o usuário.');
     } finally {
       setSalvando(false);
     }
@@ -202,7 +204,8 @@ export function useCadastroUsuarioViewModel() {
         setErro('Usuário excluído, mas não foi possível atualizar a lista. Atualize a página.');
       }
     } catch (error) {
-      setErroModal(error.message || 'Não foi possível excluir o usuário.');
+      const mensagem = typeof error?.message === 'string' ? error.message.trim() : '';
+      setErroModal(mensagem || 'Não foi possível excluir o usuário.');
     } finally {
       setSalvando(false);
     }

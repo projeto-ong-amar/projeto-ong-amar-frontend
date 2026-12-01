@@ -86,10 +86,6 @@ export function RecuperarSenha({ onNavigate, onVoltar }) {
             disabled={enviando}
           />
 
-          <div className={styles.linkEsqueciSenha}>
-            <button type="submit" disabled={enviando}>Reenviar E-mail</button> ← Clique aqui
-          </div>
-
           <FeedbackToastSync error={erro} />
 
           <button className={styles.botaoEntrar} type="submit" disabled={enviando}>
