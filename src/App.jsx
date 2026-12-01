@@ -19,6 +19,7 @@ import { Desempenho } from './pages/Desempenho.jsx';
 import { EstoqueAtual } from './pages/EstoqueAtual.jsx';
 import { RiscoVencimento } from './pages/RiscoVencimento.jsx';
 import { podeAcessarPagina } from './utils/permissoes.js';
+import { AppAlert } from './components/common/AppAlert.jsx';
 
 const PAGES = {
   inicio: Inicio,
@@ -174,7 +175,10 @@ function App({ usuario, onSair }) {
             {paginaPermitida ? (
               <p>Página "{sectionLabel}" ainda não implementada.</p>
             ) : (
-              <p role="alert">Você não tem permissão para acessar a página "{sectionLabel}".</p>
+              <AppAlert
+                type="warning"
+                description={`Você não tem permissão para acessar a página "${sectionLabel}".`}
+              />
             )}
           </div>
         )}

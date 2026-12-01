@@ -1,0 +1,21 @@
+.formulario-erro-campo {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.formulario-erro-campo::before {
+  content: "⚠";
+  font-size: 0.78rem;
+  line-height: 1;
+  color: #dc2626;
+}
+
+form :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12);
+}

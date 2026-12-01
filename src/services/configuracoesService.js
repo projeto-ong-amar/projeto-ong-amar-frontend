@@ -1,69 +1,51 @@
-import { apiClient } from './apiClient.js';
-import { validarTexto } from '../utils/validacao.js';
+import {
+  ALERTAS_PADRAO,
+  alterarSenhaApi,
+  atualizarAlertasDashboardApi,
+  atualizarMetricasApi,
+  atualizarPerfilApi,
+  atualizarPreferenciasNotificacaoApi,
+  METRICAS_PADRAO,
+  obterAlertasDashboardApi,
+  obterMetricasApi,
+  obterPerfilApi,
+  obterPreferenciasNotificacaoApi,
+} from '../models/configuracoes/configuracoes.model.js';
 
+export { METRICAS_PADRAO, ALERTAS_PADRAO };
 
-export async function obterPerfil() {
-  const sessao = await apiClient.get('/usuarios/me');
-  return {
-    id: sessao.id,
-    nome: sessao.nome,
-    email: sessao.email,
-    nivelAcesso: sessao.tipoUsuario ?? '',
-    status: sessao.status ?? 'Ativo',
-  };
+export function obterPerfil() {
+  return obterPerfilApi();
 }
 
-
-// A senha não é alterada por aqui: o backend rejeita o campo `senha` neste PUT.
 export function atualizarPerfil({ id, nome, email, nivelAcesso, status }) {
-  return apiClient.put(`/usuarios/${id}`, {
-    nome: validarTexto(nome, 'O nome do usuário', 3, 255),
-    email: email?.trim(),
-    tipoUsuario: nivelAcesso || 'VOLUNTARIO',
-    status: status || 'Ativo',
-  });
+  return atualizarPerfilApi({ id, nome, email, nivelAcesso, status });
 }
 
-// Sucesso (204) invalida todas as sessões da conta: é preciso entrar novamente.
 export function alterarSenha({ senhaAtual, novaSenha }) {
-  return apiClient.patch('/usuarios/me/senha', { senhaAtual, novaSenha });
+  return alterarSenhaApi({ senhaAtual, novaSenha });
 }
 
 export function obterPreferenciasNotificacao() {
-  return apiClient.get('/configuracoes/preferencias-notificacao');
+  return obterPreferenciasNotificacaoApi();
 }
 
 export function atualizarPreferenciasNotificacao(preferencias) {
-  return apiClient.put('/configuracoes/preferencias-notificacao', preferencias);
+  return atualizarPreferenciasNotificacaoApi(preferencias);
 }
 
-export const METRICAS_PADRAO = {
-  estoqueBaixo: 10,
-  riscoVencimentoDias: 30,
-  vencimentoProximoDias: 7,
-  semMovimentacaoDias: 60,
-  periodoIndicadoresDias: 30,
-};
-
-export const ALERTAS_PADRAO = {
-  vencimentoProximo: true,
-  estoqueBaixo: true,
-  semDoacoes: true,
-  semMovimentacao: true,
-};
-
-export async function obterMetricas() {
-  return apiClient.get('/configuracoes/metricas');
+export function obterMetricas() {
+  return obterMetricasApi();
 }
 
-export async function atualizarMetricas(metricas) {
-  return apiClient.put('/configuracoes/metricas', metricas);
+export function atualizarMetricas(metricas) {
+  return atualizarMetricasApi(metricas);
 }
 
-export async function obterAlertasDashboard() {
-  return apiClient.get('/configuracoes/alertas-dashboard');
+export function obterAlertasDashboard() {
+  return obterAlertasDashboardApi();
 }
 
-export async function atualizarAlertasDashboard(alertas) {
-  return apiClient.put('/configuracoes/alertas-dashboard', alertas);
+export function atualizarAlertasDashboard(alertas) {
+  return atualizarAlertasDashboardApi(alertas);
 }

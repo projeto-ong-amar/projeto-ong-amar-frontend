@@ -1,57 +1,25 @@
-import { useCallback, useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 import { TAMANHO_TEXTO_PRODUTO } from '../utils/validacao.js';
 import styles from './CadastroProdutos.module.css';
 import Historico from './Historico.jsx';
-import { listarProdutos, atualizarProduto, removerProduto } from '../services/produtoService';
+import { useHistoricoProdutosViewModel } from '../viewmodels/produtos/useHistoricoProdutosViewModel.js';
 
 const categoriasDisponiveis = ['ALIMENTOS', 'PRODUTOS DE HIGIENE'];
 
 export function HistoricoProdutos() {
-  const [versao, setVersao] = useState(0);
-  const [itemEdicao, setItemEdicao] = useState(null);
-  const [formularioEdicao, setFormularioEdicao] = useState({ nome: '', categoria: '', unidadeMedida: '' });
-  const [salvando, setSalvando] = useState(false);
-  const [erroEdicao, setErroEdicao] = useState('');
-
-  const carregarPagina = useCallback(async (pagina, tamanho) => {
-    const todos = (await listarProdutos()) || [];
-    const totalPaginas = Math.max(1, Math.ceil(todos.length / tamanho));
-    const inicio = pagina * tamanho;
-    return {
-      itens: todos.slice(inicio, inicio + tamanho),
-      totalPaginas,
-    };
-  }, [versao]);
-
-  function abrirEdicao(item) {
-    setFormularioEdicao({
-      nome: item.nome || '',
-      categoria: item.categoria || '',
-      unidadeMedida: item.unidadeMedida || '',
-    });
-    setErroEdicao('');
-    setItemEdicao(item);
-  }
-
-  function alterarCampoEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function salvarEdicao(evento) {
-    evento.preventDefault();
-    setSalvando(true);
-    setErroEdicao('');
-    try {
-      await atualizarProduto(itemEdicao.id, formularioEdicao);
-      setItemEdicao(null);
-      setVersao((v) => v + 1);
-    } catch (e) {
-      setErroEdicao(e.message || 'Não foi possível atualizar o produto.');
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const {
+    itemEdicao,
+    formularioEdicao,
+    salvando,
+    erroEdicao,
+    carregarPagina,
+    abrirEdicao,
+    alterarCampoEdicao,
+    salvarEdicao,
+    setItemEdicao,
+    excluir,
+  } = useHistoricoProdutosViewModel();
 
   return (
     <>
@@ -64,7 +32,7 @@ export function HistoricoProdutos() {
         mensagemVazio="Nenhum produto cadastrado."
         carregarPagina={carregarPagina}
         aoEditar={abrirEdicao}
-        aoExcluir={(item) => removerProduto(item.id)}
+        aoExcluir={excluir}
         colunas={[
           { chave: 'nome', rotulo: 'Produto', render: (item) => item.nome },
           { chave: 'unidade', rotulo: 'Unidade de Medida', render: (item) => item.unidadeMedida || '-' },
@@ -84,7 +52,7 @@ export function HistoricoProdutos() {
               </button>
             </div>
             <div className={styles.divisorModal} />
-            {erroEdicao && <div className={styles.mensagemErro} role="alert">{erroEdicao}</div>}
+            <FeedbackToastSync error={erroEdicao} />
             <Formulario onSubmit={salvarEdicao}>
               <div className={styles.gradeFormulario}>
                 <div className={styles.campo}>

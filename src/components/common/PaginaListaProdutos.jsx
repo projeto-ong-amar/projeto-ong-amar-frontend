@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import style from './PaginaListaProdutos.module.css'
 import { Paginacao } from './Paginacao'
+import { FeedbackToastSync } from './FeedbackToastSync.jsx'
 
 const TAMANHO_PAGINA = 10
 
@@ -143,7 +144,7 @@ export function PaginaListaProdutos({
         </button>
       </form>
 
-      { erro && <div className={ style.mensagemErro }>{ erro }</div> }
+      <FeedbackToastSync error={erro} />
 
       <section className={ style.cartaoTabela }>
         <div className={ style.cabecalhoTabela }>

@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
 import style from './Desempenho.module.css'
-import { todaysDate } from '../utils/dateSelector'
 import { CardsDesempenho } from '../components/desempenho/CardsDesempenho'
 import { GraficoDistribuicao } from '../components/desempenho/GraficoDistribuicao'
 import { GraficoPizzaItens } from '../components/desempenho/GraficoPizzaItens'
@@ -9,71 +7,19 @@ import { CardDica } from '../components/desempenho/CardDica'
 import { CardAcao } from '../components/desempenho/CardAcao'
 import { ModalAlertas } from '../components/desempenho/ModalAlertas'
 import { ModalAcoesRapidas } from '../components/desempenho/ModalAcoesRapidas'
-import { getKPIDoacoesRecebidas, getKPIEstoque, getKPIItensDistribuidos, getKPIRiscoVencimento } from '../services/desempenhoService'
-
-const CHAVE_DATA_PROXIMA_DOACAO = 'dataProximaDoacao'
-
-function lerDataProximaDoacaoSalva() {
-  const salva = sessionStorage.getItem(CHAVE_DATA_PROXIMA_DOACAO)
-  const hoje = new Date().toISOString().split('T')[0]
-  return salva && salva >= hoje ? salva : ''
-}
+import { useDesempenhoViewModel } from '../viewmodels/desempenho/useDesempenhoViewModel.js'
 
 export function Desempenho({ onNavigate }) {
-
-  const [dataProximaDoacao, setDataProximaDoacao] = useState(lerDataProximaDoacaoSalva)
-  const [kpiEstoque, setKpiEstoque] = useState(0)
-  const [kpiRiscoVencimento, setKpiRiscoVencimento] = useState(0)
-  const [kpiDoacoesRecebidas, setKpiDoacoesRecebidas] = useState(0)
-  const [kpiItensDistribuidos, setKpiItensDistribuidos] = useState(0)
-  const [modalAberto, setModalAberto] = useState(null)
-
-  async function getDadosKPIEstoque(dataProximaDoacao) {
-      const resposta = await getKPIEstoque(dataProximaDoacao)
-      setKpiEstoque(resposta)
-  }
-  
-  async function getDadosKPIRiscoVencimento(dataProximaDoacao) {
-    const resposta = await getKPIRiscoVencimento(dataProximaDoacao)
-    setKpiRiscoVencimento(resposta)
-  }
-
-  async function getDadosKPIDoacoesRecebidas(dataProximaDoacao) {
-    const resposta = await getKPIDoacoesRecebidas(dataProximaDoacao)
-    setKpiDoacoesRecebidas(resposta)
-  }
-
-  async function getDadosKpiItensDistribuidos(dataProximaDoacao) {
-    const resposta = await getKPIItensDistribuidos(dataProximaDoacao)
-    setKpiItensDistribuidos(resposta)
-  }
-
-  function getDadosKPIs(dataProximaDoacao) {
-    getDadosKPIEstoque(dataProximaDoacao)
-    getDadosKPIDoacoesRecebidas(dataProximaDoacao)
-    getDadosKpiItensDistribuidos(dataProximaDoacao)
-  }
-
-  function alterarDataProximaDoacao(data) {
-    setDataProximaDoacao(data)
-
-    if (data) {
-      sessionStorage.setItem(CHAVE_DATA_PROXIMA_DOACAO, data)
-      getDadosKPIs(data)
-    } else {
-      sessionStorage.removeItem(CHAVE_DATA_PROXIMA_DOACAO)
-    }
-  }
-
-  useEffect(() => {
-    todaysDate('dateInput')
-    // Risco usa a data de hoje no servidor, não a data da próxima doação.
-    getDadosKPIRiscoVencimento()
-
-    if (dataProximaDoacao) {
-      getDadosKPIs(dataProximaDoacao)
-    }
-  }, [])
+  const {
+    dataProximaDoacao,
+    kpiEstoque,
+    kpiRiscoVencimento,
+    kpiDoacoesRecebidas,
+    kpiItensDistribuidos,
+    modalAberto,
+    setModalAberto,
+    alterarDataProximaDoacao,
+  } = useDesempenhoViewModel()
 
   return (
     <main aria-label="Desempenho">

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import styles from './Historico.module.css';
 import { Paginacao } from '../components/common/Paginacao.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 
 const TAMANHO_PAGINA_PADRAO = 10;
 
@@ -104,8 +105,7 @@ export function Historico({
         </div>
       </div>
 
-      {erro && <div className={styles.mensagemErro}>{erro}</div>}
-      {sucesso && <div className={styles.mensagemSucesso} role="status">{sucesso}</div>}
+      <FeedbackToastSync error={erro} success={sucesso} />
 
       <div className={styles.envoltorioTabela}>
         <table className={styles.tabela}>
@@ -212,7 +212,7 @@ export function Historico({
 
             <div className={styles.divisorModal} />
 
-            {erroExclusao && <div className={styles.mensagemErro} role="alert">{erroExclusao}</div>}
+            <FeedbackToastSync error={erroExclusao} />
 
             <div className={styles.caixaPerigo}>
               <strong>Tem certeza que deseja excluir {artigoDemonstrativo} {entidadeNome}?</strong>
