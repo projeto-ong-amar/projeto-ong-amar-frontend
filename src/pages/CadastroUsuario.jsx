@@ -254,7 +254,7 @@ export function CadastroUsuario({ onNavigate }) {
       {exclusaoAberta && (
         <div className={styles.fundoModal} onClick={() => !salvando && setExclusaoAberta(false)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Usuário" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -270,6 +270,9 @@ export function CadastroUsuario({ onNavigate }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir este Usuário?</strong>
+              <p>
+                <strong className={styles.itemExclusaoDestaque}>{ultimoUsuario?.nome || ultimoUsuario?.email || 'Usuário selecionado'}</strong>
+              </p>
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 

@@ -59,7 +59,14 @@
   flex-direction: column;
 }
 
+.campo {
+  display: flex;
+  flex-direction: column;
+}
 
+.campo + .campoSenha {
+  margin-top: 28px;
+}
 
 .rotuloCampo {
   font-size: 1rem; 
@@ -86,10 +93,6 @@
 .campoSenha {
   display: flex;
   flex-direction: column;
-}
-
-.rotuloCampo.espacado {
-  margin-top: 28px;
 }
 
 .mensagemErro {

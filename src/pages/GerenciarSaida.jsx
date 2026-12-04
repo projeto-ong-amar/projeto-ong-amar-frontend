@@ -324,7 +324,7 @@ export function GerenciarSaida({ onNavigate, pageParams }) {
 
       <div className={styles.dica}>
         <img src="https://img.icons8.com/ios-filled/50/2563EB/info.png" alt="" />
-        <span><strong>Dica:</strong> Revise os dados antes de salvar. Em caso de dúvida, clique em Ajuda.</span>
+        <span><strong>Dica:</strong> Revise os dados antes de salvar. Em caso de dúvida, clique em ChatBot.</span>
       </div>
 
       {linhaEdicao && (
@@ -443,7 +443,7 @@ export function GerenciarSaida({ onNavigate, pageParams }) {
       {linhaExclusao && (
         <div className={styles.fundoModal} onClick={() => !excluindo && setLinhaExclusao(null)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Saída" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -459,7 +459,11 @@ export function GerenciarSaida({ onNavigate, pageParams }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir esta Saída?</strong>
-              <p><strong>{linhaExclusao?.produtoNome || produtos.find((p) => p.id === linhaExclusao?.produtoId)?.nome || `ID ${linhaExclusao?.id}`}</strong></p>
+              <p>
+                <strong className={styles.itemExclusaoDestaque}>
+                  {linhaExclusao?.produtoNome || produtos.find((p) => p.id === linhaExclusao?.produtoId)?.nome || `ID ${linhaExclusao?.id}`}
+                </strong>
+              </p>
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 

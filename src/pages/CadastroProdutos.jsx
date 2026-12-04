@@ -305,7 +305,7 @@ export function CadastroProdutos({ onNavigate }) {
       {linhaExclusao && (
         <div className={styles.fundoModal} onClick={() => !excluindo && setLinhaExclusao(null)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Produto" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -321,7 +321,11 @@ export function CadastroProdutos({ onNavigate }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir este Produto?</strong>
-              {linhaExclusao?.nome && <p><strong>{linhaExclusao.nome}</strong></p>}
+              {linhaExclusao?.nome && (
+                <p>
+                  <strong className={styles.itemExclusaoDestaque}>{linhaExclusao.nome}</strong>
+                </p>
+              )}
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 

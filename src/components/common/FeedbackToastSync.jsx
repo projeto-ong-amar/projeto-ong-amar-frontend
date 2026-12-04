@@ -11,7 +11,7 @@ export function FeedbackToastSync({ error, success, warning, info, titleMap }) {
       return;
     }
     if (error && error !== last.current.error) {
-      showToast({ type: 'error', title: titleMap?.error, message: error });
+      showToast({ type: 'error', title: titleMap?.error, message: error, duration: 6500 });
       last.current.error = error;
     }
   }, [error, showToast, titleMap]);

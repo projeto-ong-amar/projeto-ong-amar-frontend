@@ -55,24 +55,26 @@ export function Login({ aoLoginComSucesso, aoEsquecerSenha }) {
         </div>
 
         <Formulario className={styles.formularioLogin} onSubmit={onSubmit}>
-          <label className={styles.rotuloCampo} htmlFor="email">
-            Digite seu E-mail
-          </label>
+          <div className={styles.campo}>
+            <label className={styles.rotuloCampo} htmlFor="email">
+              Digite seu E-mail
+            </label>
 
-          <input
-            type="email"
-            id="email"
-            placeholder="exemplo@email.com"
-            autoComplete="email"
-            value={email}
-            onChange={(evento) => setEmail(evento.target.value)}
-            required
-          />
+            <input
+              type="email"
+              id="email"
+              placeholder="exemplo@email.com"
+              autoComplete="email"
+              value={email}
+              onChange={(evento) => setEmail(evento.target.value)}
+              required
+            />
+          </div>
 
           <InputPasswordToggle
             id="senha"
             className={styles.campoSenha}
-            labelClassName={`${styles.rotuloCampo} ${styles.espacado}`}
+            labelClassName={styles.rotuloCampo}
             label="Digite sua Senha"
             placeholder="1234"
             autoComplete="current-password"

@@ -192,7 +192,7 @@ export function Historico({
       {itemExclusao && (
         <div className={styles.fundoModal} onClick={() => !excluindo && setItemExclusao(null)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label={`Excluir ${entidadeNome}`} onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -216,7 +216,11 @@ export function Historico({
 
             <div className={styles.caixaPerigo}>
               <strong>Tem certeza que deseja excluir {artigoDemonstrativo} {entidadeNome}?</strong>
-              {nomeItemExclusao && <p><strong>{nomeItemExclusao}</strong></p>}
+              {nomeItemExclusao && (
+                <p>
+                  <strong className={styles.itemExclusaoDestaque}>{nomeItemExclusao}</strong>
+                </p>
+              )}
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 

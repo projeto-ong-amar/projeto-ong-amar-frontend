@@ -69,22 +69,24 @@ export function RecuperarSenha({ onNavigate, onVoltar }) {
         </p>
 
         <Formulario className={styles.formularioLogin} onSubmit={onSubmit}>
-          <label className={styles.rotuloCampo} htmlFor="recuperar-email">
-            Digite seu E-mail
-          </label>
-          <input
-            type="email"
-            id="recuperar-email"
-            placeholder="exemplo@gmail.com"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(evento) => {
-              setEmail(evento.target.value);
-              setErro('');
-            }}
-            disabled={enviando}
-          />
+          <div className={styles.campo}>
+            <label className={styles.rotuloCampo} htmlFor="recuperar-email">
+              Digite seu E-mail
+            </label>
+            <input
+              type="email"
+              id="recuperar-email"
+              placeholder="exemplo@gmail.com"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(evento) => {
+                setEmail(evento.target.value);
+                setErro('');
+              }}
+              disabled={enviando}
+            />
+          </div>
 
           <FeedbackToastSync error={erro} />
 

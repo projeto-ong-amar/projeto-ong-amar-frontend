@@ -81,6 +81,7 @@ export function useGerenciarSaidaViewModel(pageParams) {
   const [excluindo, setExcluindo] = useState(false);
   const inputDataSaidaRef = useRef(null);
   const inputEditDataSaidaRef = useRef(null);
+  const salvandoSaidaRef = useRef(false);
 
   useEffect(() => {
     carregarDados();
@@ -131,19 +132,21 @@ export function useGerenciarSaidaViewModel(pageParams) {
 
   async function lidarComSalvar(evento) {
     evento.preventDefault();
-    setErro('');
-    setSucesso('');
-    if (!formulario.produto) {
-      setErro('Por favor, selecione um produto.');
-      return;
-    }
-    if (dataNoFuturo(formulario.dataSaida)) {
-      setErro('A data de saída não pode ser futura.');
-      return;
-    }
-
-    setEnviando(true);
+    if (salvandoSaidaRef.current || enviando) return;
+    salvandoSaidaRef.current = true;
     try {
+      setErro('');
+      setSucesso('');
+      if (!formulario.produto) {
+        setErro('Por favor, selecione um produto.');
+        return;
+      }
+      if (dataNoFuturo(formulario.dataSaida)) {
+        setErro('A data de saída não pode ser futura.');
+        return;
+      }
+
+      setEnviando(true);
       await registrarSaida({
         quantidade: Number(formulario.quantidade),
         dataSaida: formulario.dataSaida,
@@ -157,6 +160,7 @@ export function useGerenciarSaidaViewModel(pageParams) {
     } catch (e) {
       setErro(e.message || 'Não foi possível registrar a saída.');
     } finally {
+      salvandoSaidaRef.current = false;
       setEnviando(false);
     }
   }
