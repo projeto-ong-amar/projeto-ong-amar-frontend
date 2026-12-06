@@ -29,6 +29,9 @@ function extrairMensagemDeErro(corpo, status) {
   // Apenas mensagens conhecidas são convertidas; nunca repassar texto arbitrário da API.
   for (const mensagem of candidatos) {
     if (typeof mensagem !== 'string') continue;
+    if (status === 409 && mensagem === 'Este e-mail já está em uso por outra conta ativa.') {
+      return mensagem;
+    }
     const estoqueInsuficiente = mensagem.match(/^Estoque insuficiente(?:\. Disponível: (\d+))?\.?$/i);
     if (estoqueInsuficiente) {
       const saldo = estoqueInsuficiente[1];
