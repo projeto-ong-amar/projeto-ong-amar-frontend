@@ -1,220 +1,40 @@
-import { useEffect, useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
-import { cadastrarUsuario } from '../services/authService.js';
-import { listarUsuarios, atualizarUsuario, removerUsuario } from '../services/usuarioService.js';
 import { InputPasswordToggle } from '../components/common/InputPasswordToggle.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
+import { AJUDA_SENHA, useCadastroUsuarioViewModel } from '../viewmodels/usuarios/useCadastroUsuarioViewModel.js';
 import styles from './CadastroUsuario.module.css';
 
-const formularioInicial = {
-  nome: '',
-  email: '',
-  senha: '',
-  confirmarSenha: '',
-  tipoUsuario: 'VOLUNTARIO',
-  status: 'Ativo',
-};
-
-const REGEX_SENHA = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-const AJUDA_SENHA = 'Mínimo de 8 caracteres, com letra maiúscula, minúscula, número e caractere especial (@$!%*?&).';
-
-function usuarioEstaAtivo(status) {
-  if (typeof status === 'boolean') return status;
-  return String(status ?? '').trim().toLowerCase() === 'ativo';
-}
-
-function formatarData(valor) {
-  if (!valor) return '-';
-  if (typeof valor === 'string') {
-    const texto = valor.trim();
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) return texto;
-    if (/^\d{2}-\d{2}-\d{4}$/.test(texto)) {
-      const [dia, mes, ano] = texto.split('-');
-      return `${dia}/${mes}/${ano}`;
-    }
-  }
-  const data = new Date(valor);
-  return Number.isNaN(data.getTime()) ? '-' : new Intl.DateTimeFormat('pt-BR').format(data);
-}
-
-function obterDataCadastro(usuario) {
-  return (
-    usuario?.dataCadastro
-    || usuario?.dataCriacao
-    || usuario?.createdAt
-    || usuario?.data_cadastro
-    || usuario?.data_criacao
-    || usuario?.created_at
-    || null
-  );
-}
-
-function obterUltimoUsuario(usuarios) {
-  if (!Array.isArray(usuarios) || usuarios.length === 0) return null;
-  const ultimo = usuarios.reduce((maisRecente, atual) => {
-    const dataAtual = new Date(obterDataCadastro(atual)).getTime();
-    const dataRecente = new Date(obterDataCadastro(maisRecente)).getTime();
-    if (!Number.isNaN(dataAtual) && !Number.isNaN(dataRecente) && dataAtual !== dataRecente) {
-      return dataAtual > dataRecente ? atual : maisRecente;
-    }
-    if (typeof atual.id === 'number' && typeof maisRecente.id === 'number') {
-      return atual.id >= maisRecente.id ? atual : maisRecente;
-    }
-    return atual;
-  });
-  return {
-    ...ultimo,
-    status: usuarioEstaAtivo(ultimo.status) ? 'Ativo' : 'Inativo',
-    dataCadastro: formatarData(obterDataCadastro(ultimo)),
-  };
-}
-
 export function CadastroUsuario({ onNavigate }) {
-  const [formulario, setFormulario] = useState(formularioInicial);
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState('');
-  const [sucesso, setSucesso] = useState('');
-  const [ultimoUsuario, setUltimoUsuario] = useState(null);
-  const [menuAberto, setMenuAberto] = useState(false);
+  const {
+    formulario,
+    enviando,
+    erro,
+    sucesso,
+    ultimoUsuario,
+    menuAberto,
+    edicaoAberta,
+    formularioEdicao,
+    exclusaoAberta,
+    salvando,
+    erroModal,
+    setFormulario,
+    setMenuAberto,
+    setEdicaoAberta,
+    setFormularioEdicao,
+    setExclusaoAberta,
+    alterarCampo,
+    limparFormulario,
+    cadastrar,
+    abrirEdicao,
+    alterarCampoEdicao,
+    salvarEdicao,
+    abrirExclusao,
+    confirmarExclusao,
+  } = useCadastroUsuarioViewModel();
 
-  const [edicaoAberta, setEdicaoAberta] = useState(false);
-  const [formularioEdicao, setFormularioEdicao] = useState(formularioInicial);
-  const [exclusaoAberta, setExclusaoAberta] = useState(false);
-  const [salvando, setSalvando] = useState(false);
-  const [erroModal, setErroModal] = useState('');
-
-  async function carregarUltimoUsuario() {
-    try {
-      const usuarios = await listarUsuarios();
-      setUltimoUsuario(obterUltimoUsuario(usuarios));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  useEffect(() => {
-    carregarUltimoUsuario();
-  }, []);
-
-  useEffect(() => {
-    if (!menuAberto) return;
-    function aoPressionarTecla(evento) {
-      if (evento.key === 'Escape') {
-        setMenuAberto(false);
-      }
-    }
-    window.addEventListener('keydown', aoPressionarTecla);
-    return () => window.removeEventListener('keydown', aoPressionarTecla);
-  }, [menuAberto]);
-
-  function alterarCampo(campo) {
-    return (evento) => {
-      setFormulario((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-      setErro('');
-    };
-  }
-
-  function limparFormulario() {
-    setFormulario(formularioInicial);
-    setErro('');
-    setSucesso('');
-  }
-
-  async function cadastrar(evento) {
-    evento.preventDefault();
-
-    if (formulario.senha !== formulario.confirmarSenha) {
-      setErro('As senhas não coincidem.');
-      return;
-    }
-    if (!REGEX_SENHA.test(formulario.senha)) {
-      setErro(`Senha inválida. ${AJUDA_SENHA}`);
-      return;
-    }
-
-    setEnviando(true);
-    setErro('');
-    setSucesso('');
-
-    try {
-      await cadastrarUsuario(formulario);
-      setSucesso('Usuário cadastrado com sucesso!');
-      const recarregou = await carregarUltimoUsuario();
-      if (!recarregou) {
-        setUltimoUsuario({
-          ...formulario,
-          dataCadastro: new Intl.DateTimeFormat('pt-BR').format(new Date()),
-        });
-      }
-      setFormulario(formularioInicial);
-    } catch (error) {
-      setErro(error.message || 'Não foi possível cadastrar o usuário.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  function abrirEdicao() {
-    if (!ultimoUsuario) return;
-    setErroModal('');
-    setSucesso('');
-    setFormularioEdicao({
-      nome: ultimoUsuario.nome,
-      email: ultimoUsuario.email,
-      tipoUsuario: ultimoUsuario.tipoUsuario,
-      status: ultimoUsuario.status,
-    });
-    setEdicaoAberta(true);
-    setMenuAberto(false);
-  }
-
-  function alterarCampoEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function salvarEdicao(evento) {
-    evento.preventDefault();
-    setSalvando(true);
-    setErroModal('');
-    try {
-      await atualizarUsuario(ultimoUsuario.id, formularioEdicao);
-      setUltimoUsuario((anterior) => ({ ...anterior, ...formularioEdicao }));
-      setEdicaoAberta(false);
-      setSucesso('Usuário alterado com sucesso!');
-      if (!await carregarUltimoUsuario()) {
-        setErro('Usuário alterado, mas não foi possível atualizar a lista. Atualize a página.');
-      }
-    } catch (error) {
-      setErroModal(error.message || 'Não foi possível alterar o usuário.');
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  function abrirExclusao() {
-    setErroModal('');
-    setSucesso('');
-    setExclusaoAberta(true);
-    setMenuAberto(false);
-  }
-
-  async function confirmarExclusao() {
-    setSalvando(true);
-    setErroModal('');
-    try {
-      await removerUsuario(ultimoUsuario.id);
-      setUltimoUsuario(null);
-      setExclusaoAberta(false);
-      setSucesso('Usuário excluído com sucesso!');
-      if (!await carregarUltimoUsuario()) {
-        setErro('Usuário excluído, mas não foi possível atualizar a lista. Atualize a página.');
-      }
-    } catch (error) {
-      setErroModal(error.message || 'Não foi possível excluir o usuário.');
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const erroSenhaNaoCoincide = erro === 'As senhas não coincidem.';
+  const erroSenhaInvalida = typeof erro === 'string' && erro.startsWith('Senha inválida.');
+  const erroGlobal = erro && !erroSenhaNaoCoincide && !erroSenhaInvalida ? erro : '';
 
   return (
     <main className={styles.conteudo}>
@@ -228,8 +48,7 @@ export function CadastroUsuario({ onNavigate }) {
         </div>
       </div>
 
-      {erro && <div className={styles.mensagemErro} role="alert">{erro}</div>}
-      {sucesso && <div className={styles.mensagemSucesso} role="status">{sucesso}</div>}
+      <FeedbackToastSync error={erroGlobal} success={sucesso} />
 
       <Formulario className={styles.cartaoFormulario} onSubmit={cadastrar}>
         <div className={styles.gradeFormulario}>
@@ -255,6 +74,7 @@ export function CadastroUsuario({ onNavigate }) {
             required
           >
             <p className={styles.ajudaStatus}><img src="https://img.icons8.com/ios-filled/50/2563EB/info.png" alt="" />{AJUDA_SENHA}</p>
+            {erroSenhaInvalida ? <p className="formulario-erro-campo" role="alert">{erro}</p> : null}
           </InputPasswordToggle>
 
           <InputPasswordToggle
@@ -267,7 +87,9 @@ export function CadastroUsuario({ onNavigate }) {
             maxLength={25}
             autoComplete="new-password"
             required
-          />
+          >
+            {erroSenhaNaoCoincide ? <p className="formulario-erro-campo" role="alert">{erro}</p> : null}
+          </InputPasswordToggle>
 
           <div className={styles.campo}>
             <label htmlFor="tipo-usuario">5. Tipo de Usuário <span className={styles.obrigatorio}>*</span></label>
@@ -382,7 +204,7 @@ export function CadastroUsuario({ onNavigate }) {
 
             <div className={styles.divisorModal} />
 
-            {erroModal && <div className={styles.mensagemErro} role="alert">{erroModal}</div>}
+            <FeedbackToastSync error={erroModal} />
 
             <Formulario onSubmit={salvarEdicao}>
               <div className={styles.gradeFormulario}>
@@ -432,7 +254,7 @@ export function CadastroUsuario({ onNavigate }) {
       {exclusaoAberta && (
         <div className={styles.fundoModal} onClick={() => !salvando && setExclusaoAberta(false)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Usuário" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -448,10 +270,13 @@ export function CadastroUsuario({ onNavigate }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir este Usuário?</strong>
+              <p>
+                <strong className={styles.itemExclusaoDestaque}>{ultimoUsuario?.nome || ultimoUsuario?.email || 'Usuário selecionado'}</strong>
+              </p>
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 
-            {erroModal && <div className={styles.mensagemErro} role="alert">{erroModal}</div>}
+            <FeedbackToastSync error={erroModal} />
 
             <div className={styles.linhaAcoes}>
               <button type="button" className={styles.botaoModalCancelar} onClick={() => setExclusaoAberta(false)} disabled={salvando}>

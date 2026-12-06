@@ -513,6 +513,10 @@
     gap: 14px;
 }
 
+.cabecalhoModalExclusao {
+    align-items: center;
+}
+
 .iconeCabecalhoModal {
     width: 48px;
     height: 48px;
@@ -538,15 +542,16 @@
 }
 
 .textoCabecalhoModal h2 {
+    margin: 0;
     font-size: 1.1875rem; 
     font-weight: 800;
     color: var(--text-dark);
 }
 
 .textoCabecalhoModal p {
+    margin: 3px 0 0;
     font-size: 0.8125rem; 
     color: var(--text-light);
-    margin-top: 3px;
 }
 
 .botaoFecharModal {
@@ -597,6 +602,17 @@
     font-size: 0.8125rem; 
     color: #B91C1C;
     margin-top: 4px;
+}
+
+.caixaPerigo .itemExclusaoDestaque {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #111827;
+    font-size: 0.875rem;
+    font-weight: 800;
 }
 
 .botaoModalCancelar,

@@ -1,104 +1,26 @@
-import { useRef, useState } from 'react';
 import { PeriodFilter } from '../components/reports/PeriodFilter.jsx';
 import { ReportCard } from '../components/reports/ReportCard.jsx';
 import { ReportPreviewModal } from '../components/reports/ReportPreviewModal.jsx';
-import { useReports } from '../hooks/useReports.js';
-import { baixarRelatorioIA, buscarRelatorioIA } from '../services/reportsService.js';
-import { getPeriodRange } from '../utils/formatDate.js';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
+import { useRelatoriosViewModel } from '../viewmodels/reports/useRelatoriosViewModel.js';
 import styles from './Relatorios.module.css';
 
-const PREVIEW_INICIAL = { open: false, reportId: null, data: null, loading: false, error: null };
-const TEMPO_LIMITE_IA_MS = 90000;
-
 export function RelatoriosPage() {
-  const { reports, loading, error, period, setPeriod } = useReports();
-  const [downloadingId, setDownloadingId] = useState(null);
-  const [preview, setPreview] = useState(PREVIEW_INICIAL);
-  const controladorRef = useRef(null);
-  const previewControladorRef = useRef(null);
-
-  const periodRange = getPeriodRange(period);
-  const reportPreview = reports.find((report) => report.id === preview.reportId) || null;
-
-  async function handleBaixar(id) {
-    setDownloadingId(id);
-    const controlador = new AbortController();
-    controladorRef.current = controlador;
-    let tempoEsgotado = false;
-    const temporizador = setTimeout(() => {
-      tempoEsgotado = true;
-      controlador.abort();
-    }, TEMPO_LIMITE_IA_MS);
-
-    try {
-      const { blob, filename } = await baixarRelatorioIA(id, periodRange, controlador.signal);
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      if (tempoEsgotado) {
-        alert('A geração do relatório demorou demais. Tente novamente.');
-      } else if (err.name !== 'AbortError') {
-        alert('Não foi possível baixar o relatório. Verifique se o servidor está disponível.');
-        console.error(err);
-      }
-    } finally {
-      clearTimeout(temporizador);
-      setDownloadingId(null);
-      controladorRef.current = null;
-    }
-  }
-
-  function handleCancelarDownload() {
-    controladorRef.current?.abort();
-    setDownloadingId(null);
-  }
-
-  async function handleVisualizar(id) {
-    previewControladorRef.current?.abort();
-    const controlador = new AbortController();
-    previewControladorRef.current = controlador;
-    let tempoEsgotado = false;
-    const temporizador = setTimeout(() => {
-      tempoEsgotado = true;
-      controlador.abort();
-    }, TEMPO_LIMITE_IA_MS);
-
-    setPreview({ open: true, reportId: id, data: null, loading: true, error: null });
-
-    try {
-      const data = await buscarRelatorioIA(id, periodRange, controlador.signal);
-      if (!controlador.signal.aborted) {
-        setPreview((atual) => ({ ...atual, data, loading: false }));
-      }
-    } catch (err) {
-      if (tempoEsgotado) {
-        setPreview((atual) => ({
-          ...atual,
-          loading: false,
-          error: 'A geração do relatório demorou demais. Tente novamente.',
-        }));
-      } else if (err.name !== 'AbortError') {
-        setPreview((atual) => ({ ...atual, loading: false, error: err.message }));
-      }
-    } finally {
-      clearTimeout(temporizador);
-      if (previewControladorRef.current === controlador) {
-        previewControladorRef.current = null;
-      }
-    }
-  }
-
-  function handleFecharPreview() {
-    previewControladorRef.current?.abort();
-    previewControladorRef.current = null;
-    setPreview(PREVIEW_INICIAL);
-  }
+  const {
+    reports,
+    loading,
+    error,
+    period,
+    setPeriod,
+    downloadingId,
+    preview,
+    reportPreview,
+    feedback,
+    handleBaixar,
+    handleCancelarDownload,
+    handleVisualizar,
+    handleFecharPreview,
+  } = useRelatoriosViewModel();
 
   return (
     <main className={styles.content}>
@@ -120,7 +42,8 @@ export function RelatoriosPage() {
       <PeriodFilter active={period} onChange={setPeriod} />
 
       {loading && <p>Carregando relatórios…</p>}
-      {error && <p className={styles.error}>Erro ao carregar relatórios: {error}</p>}
+      <FeedbackToastSync error={error ? `Erro ao carregar relatórios: ${error}` : ''} />
+      <FeedbackToastSync error={feedback?.type === 'error' ? feedback?.message : ''} warning={feedback?.type === 'warning' ? feedback?.message : ''} info={feedback?.type === 'info' ? feedback?.message : ''} success={feedback?.type === 'success' ? feedback?.message : ''} />
 
       {!loading && !error && (
         <div className={styles.reportsList}>

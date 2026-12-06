@@ -1,145 +1,37 @@
-import { useEffect, useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 import { TAMANHO_TEXTO_PRODUTO } from '../utils/validacao.js';
 import styles from './CadastroProdutos.module.css';
-import { listarProdutos, cadastrarProduto, atualizarProduto, removerProduto } from '../services/produtoService';
+import { useCadastroProdutosViewModel } from '../viewmodels/produtos/useCadastroProdutosViewModel.js';
 
 const categoriasDisponiveis = ['ALIMENTOS', 'PRODUTOS DE HIGIENE'];
-const formularioVazio = { nome: '', categoria: '', unidadeMedida: '' };
-
-function obterUltimoProduto(lista) {
-  if (!lista.length) return null;
-  return lista.reduce((maisRecente, atual) => ((atual.id ?? 0) > (maisRecente.id ?? 0) ? atual : maisRecente));
-}
 
 export function CadastroProdutos({ onNavigate }) {
-  const [produtos, setProdutos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState('');
-  const [sucesso, setSucesso] = useState('');
-
-  const [formulario, setFormulario] = useState(formularioVazio);
-  const [menuAberto, setMenuAberto] = useState(null);
-  const [linhaEdicao, setLinhaEdicao] = useState(null);
-  const [formularioEdicao, setFormularioEdicao] = useState(formularioVazio);
-  const [linhaExclusao, setLinhaExclusao] = useState(null);
-  const [erroExclusao, setErroExclusao] = useState('');
-  const [excluindo, setExcluindo] = useState(false);
-
-  const ultimoProduto = obterUltimoProduto(produtos);
-
-  useEffect(() => {
-    carregarDados();
-  }, []);
-
-  useEffect(() => {
-    if (menuAberto === null) return;
-    function aoPressionarTecla(evento) {
-      if (evento.key === 'Escape') {
-        setMenuAberto(null);
-      }
-    }
-    window.addEventListener('keydown', aoPressionarTecla);
-    return () => window.removeEventListener('keydown', aoPressionarTecla);
-  }, [menuAberto]);
-
-  async function carregarDados() {
-    setCarregando(true);
-    setErro('');
-    try {
-      const resultadoProdutos = await listarProdutos();
-      setProdutos(resultadoProdutos || []);
-    } catch (e) {
-      setErro(e.message || 'Não foi possível carregar os dados.');
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  function lidarComMudanca(campo) {
-    return (evento) => setFormulario((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  function lidarComCancelar() {
-    setFormulario(formularioVazio);
-    setErro('');
-  }
-
-  async function lidarComSalvar(evento) {
-    evento.preventDefault();
-    setErro('');
-    setSucesso('');
-    setEnviando(true);
-    try {
-      await cadastrarProduto({
-        nome: formulario.nome,
-        categoria: formulario.categoria,
-        unidadeMedida: formulario.unidadeMedida,
-      });
-      setSucesso('Produto cadastrado com sucesso!');
-      setFormulario(formularioVazio);
-      await carregarDados();
-    } catch (e) {
-      setErro(e.message || 'Não foi possível cadastrar o produto.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  function abrirEdicao(item) {
-    setFormularioEdicao({
-      nome: item.nome,
-      categoria: item.categoria || '',
-      unidadeMedida: item.unidadeMedida,
-    });
-    setLinhaEdicao(item);
-    setMenuAberto(null);
-    setErro('');
-  }
-
-  function lidarComMudancaEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function lidarComAlterar(evento) {
-    evento.preventDefault();
-    setErro('');
-    setSucesso('');
-    setEnviando(true);
-    try {
-      await atualizarProduto(linhaEdicao.id, {
-        nome: formularioEdicao.nome,
-        categoria: formularioEdicao.categoria,
-        unidadeMedida: formularioEdicao.unidadeMedida,
-      });
-      setSucesso('Produto atualizado com sucesso!');
-      setLinhaEdicao(null);
-      await carregarDados();
-    } catch (e) {
-      setErro(e.message || 'Não foi possível atualizar o produto.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  async function confirmarExclusao() {
-    if (!linhaExclusao || excluindo) return;
-    setErro('');
-    setSucesso('');
-    setErroExclusao('');
-    setExcluindo(true);
-    try {
-      await removerProduto(linhaExclusao.id);
-      setSucesso('Produto removido com sucesso!');
-      setLinhaExclusao(null);
-      await carregarDados();
-    } catch (e) {
-      setErroExclusao(e.message || 'Não foi possível remover o produto.');
-    } finally {
-      setExcluindo(false);
-    }
-  }
+  const {
+    carregando,
+    enviando,
+    erro,
+    sucesso,
+    formulario,
+    menuAberto,
+    linhaEdicao,
+    formularioEdicao,
+    linhaExclusao,
+    erroExclusao,
+    excluindo,
+    ultimoProduto,
+    setLinhaEdicao,
+    setLinhaExclusao,
+    setMenuAberto,
+    lidarComMudanca,
+    lidarComCancelar,
+    lidarComSalvar,
+    abrirEdicao,
+    lidarComMudancaEdicao,
+    lidarComAlterar,
+    confirmarExclusao,
+    selecionarExclusao,
+  } = useCadastroProdutosViewModel();
 
   return (
     <main className={styles.conteudo}>
@@ -153,8 +45,7 @@ export function CadastroProdutos({ onNavigate }) {
         </div>
       </div>
 
-      {erro && <div className={styles.mensagemErro}>{erro}</div>}
-      {sucesso && <div className={styles.mensagemSucesso} role="status">{sucesso}</div>}
+      <FeedbackToastSync error={erro} success={sucesso} />
 
       <Formulario className={styles.cartaoFormulario} onSubmit={lidarComSalvar}>
         <div className={styles.gradeFormulario}>
@@ -289,19 +180,14 @@ export function CadastroProdutos({ onNavigate }) {
                             <img src="https://img.icons8.com/ios-filled/50/374151/edit--v1.png" alt="" />
                           </button>
                           <div className={styles.divisorMenu} />
-                          <button
-                            type="button"
-                            className={styles.excluirMenu}
-                            aria-label="Excluir"
-                            onClick={() => {
-                              setLinhaExclusao(item);
-                              setErroExclusao('');
-                              setSucesso('');
-                              setMenuAberto(null);
-                            }}
-                          >
-                            <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
-                          </button>
+                              <button
+                                type="button"
+                                className={styles.excluirMenu}
+                                aria-label="Excluir"
+                                onClick={() => selecionarExclusao(item)}
+                              >
+                                <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
+                              </button>
                         </div>
                       </>
                     )}
@@ -419,7 +305,7 @@ export function CadastroProdutos({ onNavigate }) {
       {linhaExclusao && (
         <div className={styles.fundoModal} onClick={() => !excluindo && setLinhaExclusao(null)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Produto" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -435,11 +321,15 @@ export function CadastroProdutos({ onNavigate }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir este Produto?</strong>
-              {linhaExclusao?.nome && <p><strong>{linhaExclusao.nome}</strong></p>}
+              {linhaExclusao?.nome && (
+                <p>
+                  <strong className={styles.itemExclusaoDestaque}>{linhaExclusao.nome}</strong>
+                </p>
+              )}
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 
-            {erroExclusao && <div className={styles.mensagemErro} role="alert">{erroExclusao}</div>}
+            <FeedbackToastSync error={erroExclusao} />
 
             <div className={styles.linhaAcoes}>
               <button type="button" className={styles.botaoModalCancelar} onClick={() => setLinhaExclusao(null)} disabled={excluindo}>

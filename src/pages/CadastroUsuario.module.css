@@ -560,6 +560,10 @@
   gap: 0.875rem;
 }
 
+.cabecalhoModalExclusao {
+  align-items: center;
+}
+
 .iconeCabecalhoModal {
   display: flex;
   flex-shrink: 0;
@@ -585,15 +589,16 @@
 }
 
 .textoCabecalhoModal h2 {
+  margin: 0;
   color: var(--text-dark);
   font-size: 1.1875rem;
   font-weight: 800;
 }
 
 .textoCabecalhoModal p {
+  margin: 0.1875rem 0 0;
   font-size: 0.8125rem;
   color: var(--text-light);
-  margin-top: 0.1875rem;
 }
 
 .botaoFecharModal {
@@ -644,6 +649,17 @@
   margin-top: 0.25rem;
   color: #b91c1c;
   font-size: 0.8125rem;
+}
+
+.caixaPerigo .itemExclusaoDestaque {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #111827;
+  font-size: 0.875rem;
+  font-weight: 800;
 }
 
 .botaoModalCancelar,

@@ -1,120 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 import styles from './GerenciarSaida.module.css';
 import Historico from './Historico.jsx';
-import { getUsuarioLogado } from '../services/authService.js';
-import { listarProdutos } from '../services/produtoService';
-import { listarHistoricoSaida, atualizarSaida, removerSaida } from '../services/saidaService';
 import {
-  formatarMotivoSaida,
-  interpretarMotivoSaida,
   rotuloMotivoSaida,
   MOTIVOS_SAIDA,
   MOTIVO_OUTROS,
-  resolverMotivo,
-  separarMotivo,
 } from '../utils/motivoSaida';
 import { QUANTIDADE_MAXIMA } from '../utils/validacao.js';
-
-function dataLocalHojeIso() {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoje.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
-}
-
-function paraBr(dataIso) {
-  if (!dataIso) return '';
-  const [data] = dataIso.split('T');
-  const [ano, mes, dia] = data.split('-');
-  if (!ano || !mes || !dia) return dataIso;
-  return `${dia}/${mes}/${ano}`;
-}
+import {
+  dataLocalHojeIsoSaida as dataLocalHojeIso,
+  paraBrSaida as paraBr,
+  useHistoricoSaidaViewModel,
+} from '../viewmodels/saidas/useHistoricoSaidaViewModel.js';
 
 export function HistoricoSaida() {
-  const [produtos, setProdutos] = useState([]);
-  const [versao, setVersao] = useState(0);
-  const [itemEdicao, setItemEdicao] = useState(null);
-  const [formularioEdicao, setFormularioEdicao] = useState({
-    produto: '',
-    quantidade: '',
-    dataSaida: '',
-    motivoSelecionado: '',
-    motivoOutro: '',
-    perda: false,
-  });
-  const [salvando, setSalvando] = useState(false);
-  const [erroEdicao, setErroEdicao] = useState('');
-  const inputEditDataSaidaRef = useRef(null);
-
-  useEffect(() => {
-    listarProdutos()
-      .then((lista) => setProdutos(lista || []))
-      .catch(() => setProdutos([]));
-  }, []);
-
-  function nomeProduto(item) {
-    const encontrado = produtos.find((p) => p.id === item.produtoId);
-    if (!encontrado) return item.produtoNome || '-';
-    return `${encontrado.nome}${encontrado.unidadeMedida ? ` (${encontrado.unidadeMedida})` : ''}`;
-  }
-
-  function categoriaProduto(item) {
-    return produtos.find((p) => p.id === item.produtoId)?.categoria || '-';
-  }
-
-  const carregarPagina = useCallback(async (pagina, tamanho) => {
-    const paginaResultado = await listarHistoricoSaida(pagina, tamanho);
-    return {
-      itens: paginaResultado?.content || [],
-      totalPaginas: paginaResultado?.totalPages ?? 0,
-    };
-  }, [versao]);
-
-  function abrirEdicao(item) {
-    const { perda, motivo } = interpretarMotivoSaida(item.motivo);
-    setFormularioEdicao({
-      produto: String(item.produtoId ?? ''),
-      quantidade: String(item.quantidade ?? ''),
-      dataSaida: item.dataHora ? item.dataHora.split('T')[0] : '',
-      ...(perda
-        ? { motivoSelecionado: '', motivoOutro: motivo }
-        : separarMotivo(motivo)),
-      perda,
-    });
-    setErroEdicao('');
-    setItemEdicao(item);
-  }
-
-  function alterarCampoEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function salvarEdicao(evento) {
-    evento.preventDefault();
-    setErroEdicao('');
-    if (formularioEdicao.dataSaida && formularioEdicao.dataSaida > dataLocalHojeIso()) {
-      setErroEdicao('A data de saída não pode ser futura.');
-      return;
-    }
-    setSalvando(true);
-    try {
-      await atualizarSaida(itemEdicao.id, {
-        quantidade: Number(formularioEdicao.quantidade),
-        dataSaida: formularioEdicao.dataSaida,
-        motivo: formatarMotivoSaida({ motivo: resolverMotivo(formularioEdicao), perda: formularioEdicao.perda }),
-        fkProduto: Number(formularioEdicao.produto),
-        fkUsuario: getUsuarioLogado()?.id ?? null,
-      });
-      setItemEdicao(null);
-      setVersao((v) => v + 1);
-    } catch (e) {
-      setErroEdicao(e.message || 'Não foi possível atualizar a saída.');
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const {
+    produtos,
+    itemEdicao,
+    formularioEdicao,
+    salvando,
+    erroEdicao,
+    inputEditDataSaidaRef,
+    carregarPagina,
+    abrirEdicao,
+    alterarCampoEdicao,
+    salvarEdicao,
+    setItemEdicao,
+    setFormularioEdicao,
+    nomeProduto,
+    categoriaProduto,
+    excluir,
+  } = useHistoricoSaidaViewModel();
 
   return (
     <>
@@ -127,7 +44,7 @@ export function HistoricoSaida() {
       mensagemVazio="Nenhuma saída registrada."
       carregarPagina={carregarPagina}
       aoEditar={abrirEdicao}
-      aoExcluir={(item) => removerSaida(item.id)}
+      aoExcluir={excluir}
       colunas={[
         { chave: 'data', rotulo: 'Data', render: (item) => paraBr(item.dataHora) },
         { chave: 'responsavel', rotulo: 'Responsável', render: (item) => item.responsavelNome || '-' },
@@ -159,8 +76,15 @@ export function HistoricoSaida() {
               </button>
             </div>
             <div className={styles.divisorModal} />
-            {erroEdicao && <div className={styles.mensagemErro} role="alert">{erroEdicao}</div>}
+            <FeedbackToastSync error={erroEdicao} />
             <Formulario onSubmit={salvarEdicao}>
+              <input
+                type="hidden"
+                id="edit-motivo"
+                value={formularioEdicao.perda ? formularioEdicao.motivoOutro : (formularioEdicao.motivoSelecionado === MOTIVO_OUTROS ? formularioEdicao.motivoOutro : formularioEdicao.motivoSelecionado)}
+                readOnly
+              />
+              <input type="hidden" id="edit-data-saida" value={formularioEdicao.dataSaida} readOnly />
               <div className={styles.gradeFormulario}>
                 <div className={`${styles.campo} ${styles.campoGrande}`}>
                   <label htmlFor="hist-edit-saida-produto">

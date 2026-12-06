@@ -2,18 +2,24 @@ import { useState, useEffect } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
 
 import logo from '../assets/img/pca-1.png';
-import { login } from '../services/authService.js';
 import { useAltoContraste } from '../hooks/useAltoContraste.js';
 import { IconeAltoContraste } from '../components/common/IconeAltoContraste.jsx';
 import { InputPasswordToggle } from '../components/common/InputPasswordToggle.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
+import { useLoginViewModel } from '../viewmodels/auth/useLoginViewModel.js';
 import styles from './Login.module.css';
 
 export function Login({ aoLoginComSucesso, aoEsquecerSenha }) {
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
+  const {
+    email,
+    senha,
+    erro,
+    enviando,
+    setEmail,
+    setSenha,
+    onSubmit,
+  } = useLoginViewModel({ aoLoginComSucesso });
   const { ativo: altoContraste, alternar: alternarAltoContraste } = useAltoContraste();
-  const [erro, setErro] = useState('');
-  const [enviando, setEnviando] = useState(false);
   
   const [tamanhoFonte, setTamanhoFonte] = useState(100);
 
@@ -27,21 +33,6 @@ export function Login({ aoLoginComSucesso, aoEsquecerSenha }) {
 
   function diminuirTamanhoFonte() {
     setTamanhoFonte((tamanhoAtual) => Math.max(tamanhoAtual - 5, 85));
-  }
-
-  async function lidarComEnvio(evento) {
-    evento.preventDefault();
-    setErro('');
-    setEnviando(true);
-
-    try {
-      const usuario = await login(email, senha);
-      aoLoginComSucesso?.(usuario);
-    } catch {
-      setErro('Não foi possível realizar o login. Verifique suas credenciais e tente novamente.');
-    } finally {
-      setEnviando(false);
-    }
   }
 
   return (
@@ -63,25 +54,27 @@ export function Login({ aoLoginComSucesso, aoEsquecerSenha }) {
           </div>
         </div>
 
-        <Formulario className={styles.formularioLogin} onSubmit={lidarComEnvio}>
-          <label className={styles.rotuloCampo} htmlFor="email">
-            Digite seu E-mail
-          </label>
+        <Formulario className={styles.formularioLogin} onSubmit={onSubmit}>
+          <div className={styles.campo}>
+            <label className={styles.rotuloCampo} htmlFor="email">
+              Digite seu E-mail
+            </label>
 
-          <input
-            type="email"
-            id="email"
-            placeholder="exemplo@email.com"
-            autoComplete="email"
-            value={email}
-            onChange={(evento) => setEmail(evento.target.value)}
-            required
-          />
+            <input
+              type="email"
+              id="email"
+              placeholder="exemplo@email.com"
+              autoComplete="email"
+              value={email}
+              onChange={(evento) => setEmail(evento.target.value)}
+              required
+            />
+          </div>
 
           <InputPasswordToggle
             id="senha"
             className={styles.campoSenha}
-            labelClassName={`${styles.rotuloCampo} ${styles.espacado}`}
+            labelClassName={styles.rotuloCampo}
             label="Digite sua Senha"
             placeholder="1234"
             autoComplete="current-password"
@@ -90,22 +83,18 @@ export function Login({ aoLoginComSucesso, aoEsquecerSenha }) {
             required
           />
 
-          {erro && (
-            <p className={styles.mensagemErro} role="alert">
-              {erro}
-            </p>
-          )}
+          <FeedbackToastSync error={erro} />
 
           <div className={styles.linkEsqueciSenha}>
-            <a
-              href="#"
+            <button
+              type="button"
               onClick={(evento) => {
                 evento.preventDefault();
                 aoEsquecerSenha?.();
               }}
             >
               Esqueceu sua senha?
-            </a>{' '}
+            </button>{' '}
             ← Clique aqui
           </div>
 

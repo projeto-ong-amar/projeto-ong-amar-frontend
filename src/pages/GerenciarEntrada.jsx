@@ -1,240 +1,44 @@
-import { useEffect, useState, useRef } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 import { QUANTIDADE_MAXIMA } from '../utils/validacao.js';
 import styles from './GerenciarEntrada.module.css';
-import { listarProdutos } from '../services/produtoService';
-import { getUsuarioLogado } from '../services/authService.js';
 import {
-  listarHistoricoEntrada,
-  registrarEntrada,
-  atualizarEntrada,
-  removerEntrada,
-} from '../services/entradaService';
-
-const MOTIVO_PADRAO = 'Entrada registrada no sistema';
-
-function fkUsuarioAtual() {
-  return getUsuarioLogado()?.id ?? null;
-}
-
-const formularioVazio = { produto: '', quantidade: '', dataEntrada: '', dataValidade: '' };
-
-function paraBr(dataIso) {
-  if (!dataIso) return '';
-  const [ano, mes, dia] = dataIso.split('-');
-  if (!ano || !mes || !dia) return dataIso;
-  return `${dia}/${mes}/${ano}`;
-}
-
-function dataLocalHojeIso() {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoje.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
-}
-
-function validadeNoPassado(dataValidade) {
-  return Boolean(dataValidade) && dataValidade < dataLocalHojeIso();
-}
-
-function dataNoFuturo(dataIso) {
-  return Boolean(dataIso) && dataIso > dataLocalHojeIso();
-}
+  dataLocalHojeIsoEntradaGerenciar as dataLocalHojeIso,
+  paraBrEntradaGerenciar as paraBr,
+  useGerenciarEntradaViewModel,
+} from '../viewmodels/entradas/useGerenciarEntradaViewModel.js';
 
 export function GerenciarEntrada({ onNavigate, pageParams }) {
-  const [produtos, setProdutos] = useState([]);
-  const [historico, setHistorico] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState('');
-  const [sucesso, setSucesso] = useState('');
-
-  const [formulario, setFormulario] = useState(formularioVazio);
-  const [menuAberto, setMenuAberto] = useState(null);
-  const [linhaEdicao, setLinhaEdicao] = useState(null);
-  const [formularioEdicao, setFormularioEdicao] = useState(formularioVazio);
-  const [linhaExclusao, setLinhaExclusao] = useState(null);
-  const [erroExclusao, setErroExclusao] = useState('');
-  const [excluindo, setExcluindo] = useState(false);
-
-  const inputDataEntradaRef = useRef(null);
-  const inputDataValidadeRef = useRef(null);
-  const inputEditDataEntradaRef = useRef(null);
-  const inputEditDataValidadeRef = useRef(null);
-
-  useEffect(() => {
-    carregarDados();
-  }, []);
-
-  useEffect(() => {
-    if (pageParams?.editItem) {
-      abrirEdicao(pageParams.editItem);
-    }
-  }, [pageParams]);
-
-  useEffect(() => {
-    if (menuAberto === null) return;
-    function aoPressionarTecla(evento) {
-      if (evento.key === 'Escape') {
-        setMenuAberto(null);
-      }
-    }
-    window.addEventListener('keydown', aoPressionarTecla);
-    return () => window.removeEventListener('keydown', aoPressionarTecla);
-  }, [menuAberto]);
-
-  async function carregarDados() {
-    setCarregando(true);
-    setErro('');
-    try {
-      const [resultadoProdutos, resultadoHistorico] = await Promise.allSettled([
-        listarProdutos(),
-        listarHistoricoEntrada(0, 1),
-      ]);
-
-      setProdutos(resultadoProdutos.status === 'fulfilled' ? (resultadoProdutos.value || []) : []);
-
-      if (resultadoHistorico.status === 'fulfilled') {
-        const pagina = resultadoHistorico.value;
-        setHistorico(pagina?.content || []);
-      } else {
-        setHistorico([]);
-      }
-    } catch (e) {
-      setErro(e.message || 'Não foi possível carregar os dados.');
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  function lidarComMudanca(campo) {
-    return (evento) => setFormulario((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  function lidarComCancelar() {
-    setFormulario(formularioVazio);
-    setErro('');
-  }
-
-  async function lidarComSalvar(evento) {
-    evento.preventDefault();
-    setErro('');
-    setSucesso('');
-
-    if (!formulario.produto) {
-      setErro('Por favor, selecione um produto.');
-      return;
-    }
-
-    if (formulario.dataValidade && formulario.dataEntrada && formulario.dataValidade < formulario.dataEntrada) {
-      setErro('A data de validade não pode ser anterior à data de entrada.');
-      return;
-    }
-
-    if (validadeNoPassado(formulario.dataValidade)) {
-      setErro('A data de validade não pode ser anterior a hoje.');
-      return;
-    }
-
-    if (dataNoFuturo(formulario.dataEntrada)) {
-      setErro('A data de entrada não pode ser futura.');
-      return;
-    }
-
-    setEnviando(true);
-    try {
-      await registrarEntrada({
-        quantidade: Number(formulario.quantidade),
-        dataEntrada: formulario.dataEntrada,
-        dataValidade: formulario.dataValidade || null,
-        motivo: MOTIVO_PADRAO,
-        fkProduto: Number(formulario.produto),
-        fkUsuario: fkUsuarioAtual(),
-      });
-      setSucesso('Entrada registrada com sucesso!');
-      setFormulario(formularioVazio);
-      await carregarDados();
-    } catch (e) {
-      setErro(e.message || 'Não foi possível registrar a entrada.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  function abrirEdicao(item) {
-    setFormularioEdicao({
-      produto: String(item.produtoId ?? ''),
-      quantidade: String(item.quantidade ?? ''),
-      dataEntrada: item.dataHora ? item.dataHora.split('T')[0] : '',
-      dataValidade: item.dataValidade ? item.dataValidade.split('T')[0] : '',
-    });
-    setLinhaEdicao(item);
-    setMenuAberto(null);
-    setErro('');
-  }
-
-  function lidarComMudancaEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function lidarComAlterar(evento) {
-    evento.preventDefault();
-    setErro('');
-    setSucesso('');
-
-    if (formularioEdicao.dataValidade && formularioEdicao.dataEntrada && formularioEdicao.dataValidade < formularioEdicao.dataEntrada) {
-      setErro('A data de validade não pode ser anterior à data de entrada.');
-      return;
-    }
-
-    if (validadeNoPassado(formularioEdicao.dataValidade)) {
-      setErro('A data de validade não pode ser anterior a hoje.');
-      return;
-    }
-
-    if (dataNoFuturo(formularioEdicao.dataEntrada)) {
-      setErro('A data de entrada não pode ser futura.');
-      return;
-    }
-
-    setEnviando(true);
-    try {
-      await atualizarEntrada(linhaEdicao.id, {
-        quantidade: Number(formularioEdicao.quantidade),
-        dataEntrada: formularioEdicao.dataEntrada,
-        dataValidade: formularioEdicao.dataValidade || null,
-        motivo: MOTIVO_PADRAO,
-        fkProduto: Number(formularioEdicao.produto),
-        fkUsuario: fkUsuarioAtual(),
-      });
-      setSucesso('Entrada atualizada com sucesso!');
-      setLinhaEdicao(null);
-      await carregarDados();
-    } catch (e) {
-      setErro(e.message || 'Não foi possível atualizar a entrada.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  async function confirmarExclusao() {
-    if (!linhaExclusao || excluindo) return;
-    setErro('');
-    setSucesso('');
-    setErroExclusao('');
-    setExcluindo(true);
-    try {
-      await removerEntrada(linhaExclusao.id);
-      setSucesso('Entrada removida com sucesso!');
-      setLinhaExclusao(null);
-      await carregarDados();
-    } catch (e) {
-      setErroExclusao(e.message || 'Não foi possível remover a entrada.');
-    } finally {
-      setExcluindo(false);
-    }
-  }
+  const {
+    produtos,
+    historico,
+    carregando,
+    enviando,
+    erro,
+    sucesso,
+    formulario,
+    menuAberto,
+    linhaEdicao,
+    formularioEdicao,
+    linhaExclusao,
+    erroExclusao,
+    excluindo,
+    inputDataEntradaRef,
+    inputDataValidadeRef,
+    inputEditDataEntradaRef,
+    inputEditDataValidadeRef,
+    setLinhaEdicao,
+    setLinhaExclusao,
+    setMenuAberto,
+    lidarComMudanca,
+    lidarComCancelar,
+    lidarComSalvar,
+    abrirEdicao,
+    lidarComMudancaEdicao,
+    lidarComAlterar,
+    confirmarExclusao,
+    selecionarExclusao,
+  } = useGerenciarEntradaViewModel(pageParams);
 
   return (
     <main className={styles.conteudo}>
@@ -248,8 +52,7 @@ export function GerenciarEntrada({ onNavigate, pageParams }) {
         </div>
       </div>
 
-      {erro && <div className={styles.mensagemErro}>{erro}</div>}
-      {sucesso && <div className={styles.mensagemSucesso} role="status">{sucesso}</div>}
+      <FeedbackToastSync error={erro} success={sucesso} />
 
       <Formulario className={styles.cartaoFormulario} onSubmit={lidarComSalvar}>
         <div className={styles.gradeFormulario}>
@@ -434,19 +237,14 @@ export function GerenciarEntrada({ onNavigate, pageParams }) {
                             <img src="https://img.icons8.com/ios-filled/50/374151/edit--v1.png" alt="" />
                           </button>
                           <div className={styles.divisorMenu} />
-                          <button
-                            type="button"
-                            className={styles.excluirMenu}
-                            aria-label="Excluir"
-                            onClick={() => {
-                              setLinhaExclusao(item);
-                              setErroExclusao('');
-                              setSucesso('');
-                              setMenuAberto(null);
-                            }}
-                          >
-                            <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
-                          </button>
+                              <button
+                                type="button"
+                                className={styles.excluirMenu}
+                                aria-label="Excluir"
+                                onClick={() => selecionarExclusao(item)}
+                              >
+                                <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
+                              </button>
                         </div>
                       </>
                     )}
@@ -593,7 +391,7 @@ export function GerenciarEntrada({ onNavigate, pageParams }) {
       {linhaExclusao && (
         <div className={styles.fundoModal} onClick={() => !excluindo && setLinhaExclusao(null)}>
           <div className={`${styles.cartaoModal} ${styles.cartaoModalPequeno}`} role="dialog" aria-modal="true" aria-label="Excluir Entrada" onClick={(evento) => evento.stopPropagation()}>
-            <div className={styles.cabecalhoModal}>
+            <div className={`${styles.cabecalhoModal} ${styles.cabecalhoModalExclusao}`}>
               <div className={`${styles.iconeCabecalhoModal} ${styles.iconeCabecalhoModalPerigo}`}>
                 <img src="https://img.icons8.com/ios-filled/50/DC2626/trash--v1.png" alt="" />
               </div>
@@ -609,11 +407,15 @@ export function GerenciarEntrada({ onNavigate, pageParams }) {
 
             <div className={styles.caixaPerigo}>
               <strong>Tem Certeza que Deseja Excluir esta Entrada?</strong>
-              <p><strong>{linhaExclusao?.produtoNome || produtos.find((p) => p.id === linhaExclusao?.produtoId)?.nome || `ID ${linhaExclusao?.id}`}</strong></p>
+              <p>
+                <strong className={styles.itemExclusaoDestaque}>
+                  {linhaExclusao?.produtoNome || produtos.find((p) => p.id === linhaExclusao?.produtoId)?.nome || `ID ${linhaExclusao?.id}`}
+                </strong>
+              </p>
               <p>Esta ação não poderá ser desfeita.</p>
             </div>
 
-            {erroExclusao && <div className={styles.mensagemErro} role="alert">{erroExclusao}</div>}
+            <FeedbackToastSync error={erroExclusao} />
 
             <div className={styles.linhaAcoes}>
               <button type="button" className={styles.botaoModalCancelar} onClick={() => setLinhaExclusao(null)} disabled={excluindo}>

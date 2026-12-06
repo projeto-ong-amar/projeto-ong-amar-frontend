@@ -60,6 +60,11 @@
   flex-direction: column;
 }
 
+.campo {
+  display: flex;
+  flex-direction: column;
+}
+
 .rotuloCampo {
   font-size: calc(16px * var(--escala-fonte));
   font-weight: 800;

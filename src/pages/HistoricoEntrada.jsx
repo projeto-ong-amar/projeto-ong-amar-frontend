@@ -1,112 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
 import { QUANTIDADE_MAXIMA } from '../utils/validacao.js';
 import styles from './GerenciarEntrada.module.css';
 import Historico from './Historico.jsx';
-import { listarProdutos } from '../services/produtoService';
-import { getUsuarioLogado } from '../services/authService.js';
-import { listarHistoricoEntrada, atualizarEntrada, removerEntrada } from '../services/entradaService';
-
-const MOTIVO_PADRAO = 'Entrada registrada no sistema';
-
-function dataLocalHojeIso() {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoje.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
-}
-
-function paraBr(dataIso) {
-  if (!dataIso) return '';
-  const [data] = dataIso.split('T');
-  const [ano, mes, dia] = data.split('-');
-  if (!ano || !mes || !dia) return dataIso;
-  return `${dia}/${mes}/${ano}`;
-}
+import {
+  dataLocalHojeIsoEntrada as dataLocalHojeIso,
+  paraBrEntrada as paraBr,
+  useHistoricoEntradaViewModel,
+} from '../viewmodels/entradas/useHistoricoEntradaViewModel.js';
 
 export function HistoricoEntrada() {
-  const [produtos, setProdutos] = useState([]);
-  const [versao, setVersao] = useState(0);
-  const [itemEdicao, setItemEdicao] = useState(null);
-  const [formularioEdicao, setFormularioEdicao] = useState({ produto: '', quantidade: '', dataEntrada: '', dataValidade: '' });
-  const [salvando, setSalvando] = useState(false);
-  const [erroEdicao, setErroEdicao] = useState('');
-  const inputEditDataEntradaRef = useRef(null);
-  const inputEditDataValidadeRef = useRef(null);
-
-  useEffect(() => {
-    listarProdutos()
-      .then((lista) => setProdutos(lista || []))
-      .catch(() => setProdutos([]));
-  }, []);
-
-  function nomeProduto(item) {
-    const encontrado = produtos.find((p) => p.id === item.produtoId);
-    if (!encontrado) return item.produtoNome || '-';
-    return `${encontrado.nome}${encontrado.unidadeMedida ? ` (${encontrado.unidadeMedida})` : ''}`;
-  }
-
-  function categoriaProduto(item) {
-    return produtos.find((p) => p.id === item.produtoId)?.categoria || '-';
-  }
-
-  const carregarPagina = useCallback(async (pagina, tamanho) => {
-    const paginaResultado = await listarHistoricoEntrada(pagina, tamanho);
-    return {
-      itens: paginaResultado?.content || [],
-      totalPaginas: paginaResultado?.totalPages ?? 0,
-    };
-  }, [versao]);
-
-  function abrirEdicao(item) {
-    setFormularioEdicao({
-      produto: String(item.produtoId ?? ''),
-      quantidade: String(item.quantidade ?? ''),
-      dataEntrada: item.dataHora ? item.dataHora.split('T')[0] : '',
-      dataValidade: item.dataValidade ? item.dataValidade.split('T')[0] : '',
-    });
-    setErroEdicao('');
-    setItemEdicao(item);
-  }
-
-  function alterarCampoEdicao(campo) {
-    return (evento) => setFormularioEdicao((anterior) => ({ ...anterior, [campo]: evento.target.value }));
-  }
-
-  async function salvarEdicao(evento) {
-    evento.preventDefault();
-    setErroEdicao('');
-    if (formularioEdicao.dataEntrada && formularioEdicao.dataEntrada > dataLocalHojeIso()) {
-      setErroEdicao('A data de entrada não pode ser futura.');
-      return;
-    }
-    if (formularioEdicao.dataValidade && formularioEdicao.dataValidade < dataLocalHojeIso()) {
-      setErroEdicao('A data de validade não pode ser anterior a hoje.');
-      return;
-    }
-    if (formularioEdicao.dataValidade && formularioEdicao.dataEntrada && formularioEdicao.dataValidade < formularioEdicao.dataEntrada) {
-      setErroEdicao('A data de validade não pode ser anterior à data de entrada.');
-      return;
-    }
-    setSalvando(true);
-    try {
-      await atualizarEntrada(itemEdicao.id, {
-        quantidade: Number(formularioEdicao.quantidade),
-        dataEntrada: formularioEdicao.dataEntrada,
-        dataValidade: formularioEdicao.dataValidade || null,
-        motivo: MOTIVO_PADRAO,
-        fkProduto: Number(formularioEdicao.produto),
-        fkUsuario: getUsuarioLogado()?.id ?? null,
-      });
-      setItemEdicao(null);
-      setVersao((v) => v + 1);
-    } catch (e) {
-      setErroEdicao(e.message || 'Não foi possível atualizar a entrada.');
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const {
+    produtos,
+    itemEdicao,
+    formularioEdicao,
+    salvando,
+    erroEdicao,
+    inputEditDataEntradaRef,
+    inputEditDataValidadeRef,
+    carregarPagina,
+    abrirEdicao,
+    alterarCampoEdicao,
+    salvarEdicao,
+    setItemEdicao,
+    nomeProduto,
+    categoriaProduto,
+    excluir,
+  } = useHistoricoEntradaViewModel();
 
   return (
     <>
@@ -119,7 +39,7 @@ export function HistoricoEntrada() {
       mensagemVazio="Nenhuma entrada registrada."
       carregarPagina={carregarPagina}
       aoEditar={abrirEdicao}
-      aoExcluir={(item) => removerEntrada(item.id)}
+      aoExcluir={excluir}
       colunas={[
         { chave: 'data', rotulo: 'Data', render: (item) => paraBr(item.dataHora) },
         { chave: 'responsavel', rotulo: 'Responsável', render: (item) => item.responsavelNome || '-' },
@@ -150,9 +70,13 @@ export function HistoricoEntrada() {
             </div>
 
             <div className={styles.divisorModal} />
-            {erroEdicao && <div className={styles.mensagemErro} role="alert">{erroEdicao}</div>}
+            <FeedbackToastSync error={erroEdicao} />
 
             <Formulario onSubmit={salvarEdicao}>
+              <input type="hidden" id="edit-produto" value={formularioEdicao.produto} readOnly />
+              <input type="hidden" id="edit-quantidade" value={formularioEdicao.quantidade} readOnly />
+              <input type="hidden" id="edit-data-entrada" value={formularioEdicao.dataEntrada} readOnly />
+              <input type="hidden" id="edit-data-validade" value={formularioEdicao.dataValidade} readOnly />
               <div className={`${styles.gradeFormulario} ${styles.gradeModal}`}>
                 <div className={`${styles.campo} ${styles.campoInteiro}`}>
                   <label htmlFor="hist-edit-produto">

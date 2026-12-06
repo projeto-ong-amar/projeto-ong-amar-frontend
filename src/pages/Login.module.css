@@ -59,7 +59,14 @@
   flex-direction: column;
 }
 
+.campo {
+  display: flex;
+  flex-direction: column;
+}
 
+.campo + .campoSenha {
+  margin-top: 28px;
+}
 
 .rotuloCampo {
   font-size: 1rem; 
@@ -88,10 +95,6 @@
   flex-direction: column;
 }
 
-.rotuloCampo.espacado {
-  margin-top: 28px;
-}
-
 .mensagemErro {
   margin: 16px 0 0;
   color: #b91c1c;
@@ -116,13 +119,18 @@
   color: #6b7280;
 }
 
-.linkEsqueciSenha a {
+.linkEsqueciSenha button {
   color: #ef4444;
   font-weight: 700;
   text-decoration: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }
 
-.linkEsqueciSenha a:hover {
+.linkEsqueciSenha button:hover {
   text-decoration: underline;
 }
 

@@ -1,26 +1,26 @@
 import { useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
 import logo from '../assets/img/pca-1.png';
-import { redefinirSenha } from '../services/authService.js';
 import { useAltoContraste } from '../hooks/useAltoContraste.js';
 import { IconeAltoContraste } from '../components/common/IconeAltoContraste.jsx';
 import { InputPasswordToggle } from '../components/common/InputPasswordToggle.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
+import { useRedefinirSenhaViewModel } from '../viewmodels/auth/useRedefinirSenhaViewModel.js';
 import styles from './RecuperarSenha.module.css';
 
-const REGRA_SENHA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,25}$/;
-
 export function RedefinirSenha({ aoVoltar }) {
-  const [senha, setSenha] = useState('');
-  const [confirmacaoSenha, setConfirmacaoSenha] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [redefinida, setRedefinida] = useState(false);
-  const [erro, setErro] = useState(() => (
-    new URLSearchParams(window.location.search).get('token')
-      ? ''
-      : 'O link de recuperação é inválido ou está incompleto.'
-  ));
-
-  const token = new URLSearchParams(window.location.search).get('token');
+  const {
+    senha,
+    confirmacaoSenha,
+    enviando,
+    redefinida,
+    erro,
+    token,
+    setSenha,
+    setConfirmacaoSenha,
+    setErro,
+    onSubmit,
+  } = useRedefinirSenhaViewModel();
 
   const { ativo: altoContraste, alternar: alternarAltoContraste } = useAltoContraste();
 
@@ -32,34 +32,6 @@ export function RedefinirSenha({ aoVoltar }) {
 
   function diminuirTamanhoFonte() {
     setEscala((atual) => Math.max(Number((atual - 0.1).toFixed(1)), 0.8));
-  }
-
-  async function lidarComEnvio(evento) {
-    evento.preventDefault();
-
-    if (!token) return;
-
-    if (!REGRA_SENHA.test(senha)) {
-      setErro('A senha deve ter de 8 a 25 caracteres, incluindo maiúscula, minúscula, número e caractere especial.');
-      return;
-    }
-
-    if (senha !== confirmacaoSenha) {
-      setErro('As senhas informadas não coincidem.');
-      return;
-    }
-
-    setEnviando(true);
-    setErro('');
-
-    try {
-      await redefinirSenha(token, senha);
-      setRedefinida(true);
-    } catch {
-      setErro('Não foi possível redefinir a senha. O link pode estar expirado ou já ter sido utilizado.');
-    } finally {
-      setEnviando(false);
-    }
   }
 
   return (
@@ -86,13 +58,13 @@ export function RedefinirSenha({ aoVoltar }) {
 
         {redefinida ? (
           <div className={styles.formularioLogin}>
-            <p className={styles.mensagemSucesso} role="status">Senha redefinida com sucesso.</p>
+            <FeedbackToastSync success="Senha redefinida com sucesso." />
             <button className={styles.botaoEntrar} type="button" onClick={aoVoltar}>
               Ir para o login
             </button>
           </div>
         ) : (
-          <Formulario className={styles.formularioLogin} onSubmit={lidarComEnvio}>
+          <Formulario className={styles.formularioLogin} onSubmit={onSubmit}>
             <InputPasswordToggle
               id="nova-senha"
               className={styles.campoSenha}
@@ -123,7 +95,7 @@ export function RedefinirSenha({ aoVoltar }) {
               required
             />
 
-            {erro && <p className={styles.mensagemErro} role="alert">{erro}</p>}
+            <FeedbackToastSync error={erro} />
 
             <button className={styles.botaoEntrar} type="submit" disabled={enviando || !token}>
               {enviando ? 'Redefinindo...' : 'Redefinir senha'}

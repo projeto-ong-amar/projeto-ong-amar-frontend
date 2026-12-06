@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { Formulario } from '../components/common/Formulario.jsx';
 import logo from '../assets/img/pca-1.png';
-import { solicitarRecuperacaoSenha } from '../services/authService.js';
 import { useAltoContraste } from '../hooks/useAltoContraste.js';
 import { IconeAltoContraste } from '../components/common/IconeAltoContraste.jsx';
+import { FeedbackToastSync } from '../components/common/FeedbackToastSync.jsx';
+import { useRecuperarSenhaViewModel } from '../viewmodels/auth/useRecuperarSenhaViewModel.js';
 import styles from './RecuperarSenha.module.css';
 
 export function RecuperarSenha({ onNavigate, onVoltar }) {
-  const [email, setEmail] = useState('');
-  const [enviado, setEnviado] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState('');
+  const {
+    email,
+    enviado,
+    enviando,
+    erro,
+    setEmail,
+    setErro,
+    onSubmit,
+  } = useRecuperarSenhaViewModel();
 
   const { ativo: altoContraste, alternar: alternarAltoContraste } = useAltoContraste();
 
@@ -29,29 +35,6 @@ export function RecuperarSenha({ onNavigate, onVoltar }) {
       onVoltar();
     } else if (onNavigate) {
       onNavigate('inicio');
-    }
-  }
-
-  async function lidarComEnvio(evento) {
-    evento.preventDefault();
-    const emailNormalizado = email.trim();
-
-    if (!emailNormalizado) {
-      setErro('Digite seu e-mail.');
-      return;
-    }
-
-    setEnviando(true);
-    setErro('');
-
-    try {
-      await solicitarRecuperacaoSenha(emailNormalizado);
-      setEnviado(true);
-    } catch (error) {
-      setEnviado(false);
-      setErro(error.message || 'Não foi possível enviar o e-mail de recuperação.');
-    } finally {
-      setEnviando(false);
     }
   }
 
@@ -85,29 +68,27 @@ export function RecuperarSenha({ onNavigate, onVoltar }) {
           link com as instruções
         </p>
 
-        <Formulario className={styles.formularioLogin} onSubmit={lidarComEnvio}>
-          <label className={styles.rotuloCampo} htmlFor="recuperar-email">
-            Digite seu E-mail
-          </label>
-          <input
-            type="email"
-            id="recuperar-email"
-            placeholder="exemplo@gmail.com"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(evento) => {
-              setEmail(evento.target.value);
-              setErro('');
-            }}
-            disabled={enviando}
-          />
-
-          <div className={styles.linkEsqueciSenha}>
-            <button type="submit" disabled={enviando}>Reenviar E-mail</button> ← Clique aqui
+        <Formulario className={styles.formularioLogin} onSubmit={onSubmit}>
+          <div className={styles.campo}>
+            <label className={styles.rotuloCampo} htmlFor="recuperar-email">
+              Digite seu E-mail
+            </label>
+            <input
+              type="email"
+              id="recuperar-email"
+              placeholder="exemplo@gmail.com"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(evento) => {
+                setEmail(evento.target.value);
+                setErro('');
+              }}
+              disabled={enviando}
+            />
           </div>
 
-          {erro && <p role="alert">{erro}</p>}
+          <FeedbackToastSync error={erro} />
 
           <button className={styles.botaoEntrar} type="submit" disabled={enviando}>
             {enviando ? 'Enviando...' : enviado ? 'E-mail enviado' : 'Enviar'}

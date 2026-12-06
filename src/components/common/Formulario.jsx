@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import './Formulario.css';
 
 function validarCampo(campo) {
   if (typeof campo.setCustomValidity !== 'function') return;
@@ -35,6 +36,35 @@ export function Formulario({ onSubmit, onInput, onChange, children, ...props }) 
   const id = useId();
   const [erros, setErros] = useState([]);
 
+  function encontrarContainerCampo(campo) {
+    return campo.closest('[class*="campo"]') ?? campo.parentElement ?? campo;
+  }
+
+  function removerErroVisual(campo) {
+    if (!campo.id) return;
+    const container = encontrarContainerCampo(campo);
+    if (!container) return;
+    const erroExistente = Array.from(container.querySelectorAll('[data-form-error-for]'))
+      .find((item) => item.dataset.formErrorFor === campo.id);
+    if (erroExistente) erroExistente.remove();
+  }
+
+  function atualizarErroVisual(campo, mensagem) {
+    if (!campo.id) return;
+    const container = encontrarContainerCampo(campo);
+    if (!container) return;
+    let erroElemento = Array.from(container.querySelectorAll('[data-form-error-for]'))
+      .find((item) => item.dataset.formErrorFor === campo.id);
+    if (!erroElemento) {
+      erroElemento = document.createElement('p');
+      erroElemento.className = 'formulario-erro-campo';
+      erroElemento.dataset.formErrorFor = campo.id;
+      erroElemento.setAttribute('role', 'alert');
+      container.appendChild(erroElemento);
+    }
+    erroElemento.textContent = mensagem;
+  }
+
   function validar(campo, formulario) {
     const invalido = validarCampo(campo);
     const indice = Array.from(formulario.elements).indexOf(campo);
@@ -46,6 +76,8 @@ export function Formulario({ onSubmit, onInput, onChange, children, ...props }) 
     else campo.removeAttribute('aria-describedby');
     if (invalido) campo.setAttribute('aria-invalid', 'true');
     else if (descricoes.includes(idErro)) campo.removeAttribute('aria-invalid');
+    if (invalido) atualizarErroVisual(campo, campo.validationMessage);
+    else removerErroVisual(campo);
     return invalido ? { campo, id: idErro, mensagem: campo.validationMessage } : null;
   }
 
@@ -76,7 +108,9 @@ export function Formulario({ onSubmit, onInput, onChange, children, ...props }) 
       onInput={(evento) => { atualizar(evento); onInput?.(evento); }}
       onChange={(evento) => { atualizar(evento); onChange?.(evento); }}>
       {children}
-      {erros.map((erro) => <p key={erro.id} id={erro.id} role="alert">{erro.mensagem}</p>)}
+      <div style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }} aria-hidden="true">
+        {erros.map((erro) => <p key={erro.id} id={erro.id}>{erro.mensagem}</p>)}
+      </div>
     </form>
   );
 }

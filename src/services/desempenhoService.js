@@ -1,51 +1,23 @@
-import { apiClient } from "./apiClient";
+import {
+  getAlertasDashboardApi,
+  getDadosGraficoBarraApi,
+  getDadosGraficoLinhaApi,
+  getDadosGraficoPizzaApi,
+  getKPIDoacoesRecebidasApi,
+  getKPIEstoqueApi,
+  getKPIItensDistribuidosApi,
+  getKPIRiscoVencimentoApi,
+  getListaEstoqueAtualApi,
+  getListaRiscoVencimentoApi,
+} from '../models/desempenho/desempenho.model.js';
 
-export function getAlertasDashboard() {
-  return apiClient.get('/dashboard/alertas');
-}
-
-export function getDadosGraficoBarra() {
-  return apiClient.get('/dashboard/movimentacoes-por-mes')
-}
-
-export function getDadosGraficoPizza() {
-  return apiClient.get('/dashboard/estoque-por-tipo')
-}
-
-export function getDadosGraficoLinha() {
-  return apiClient.get('/dashboard/estoque-fechamento-por-mes')
-}
-
-export function getKPIEstoque(dataProximaDoacao) {
-  return apiClient.get('/dashboard/kpi-estoque-atual', {
-    params: { dataProximaDoacao }
-  })
-}
-
-export function getKPIRiscoVencimento(dataProximaDoacao) {
-  return apiClient.get('/dashboard/kpi-risco-vencimento', {
-    params: { dataProximaDoacao }
-  })
-}
-
-export function getListaRiscoVencimento(dataProximaDoacao) {
-  return apiClient.get('/dashboard/modal-kpi-risco-vencimento', {
-    params: { dataProximaDoacao }
-  })
-}
-
-export function getListaEstoqueAtual() {
-  return apiClient.get('/dashboard/estoque-atual-por-produto');
-}
-
-export function getKPIDoacoesRecebidas(dataProximaDoacao) {
-  return apiClient.get('/dashboard/kpi-doacoes-recebidas', {
-    params: { dataProximaDoacao }
-  })
-}
-
-export function getKPIItensDistribuidos(dataProximaDoacao) {
-  return apiClient.get('/dashboard/kpi-itens-distribuidos', {
-    params: { dataProximaDoacao }
-  })
-}
+export const getAlertasDashboard = getAlertasDashboardApi;
+export const getDadosGraficoBarra = getDadosGraficoBarraApi;
+export const getDadosGraficoPizza = getDadosGraficoPizzaApi;
+export const getDadosGraficoLinha = getDadosGraficoLinhaApi;
+export const getKPIEstoque = getKPIEstoqueApi;
+export const getKPIRiscoVencimento = getKPIRiscoVencimentoApi;
+export const getListaRiscoVencimento = getListaRiscoVencimentoApi;
+export const getListaEstoqueAtual = getListaEstoqueAtualApi;
+export const getKPIDoacoesRecebidas = getKPIDoacoesRecebidasApi;
+export const getKPIItensDistribuidos = getKPIItensDistribuidosApi;
