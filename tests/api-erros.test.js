@@ -41,6 +41,10 @@ describe('mensagens da API', () => {
   it('preserva orientação de senha sem expor detalhes internos', () => {
     expect(mensagem({ message: 'Senha atual incorreta' })).toBe('A senha atual está incorreta.');
   });
+  it('informa quando o e-mail pertence a outra conta ativa', () => {
+    const conflito = 'Este e-mail já está em uso por outra conta ativa.';
+    expect(mensagem({ message: conflito }, 409)).toBe(conflito);
+  });
   it.each([
     [401, 'Sua sessão expirou. Entre novamente.'],
     [403, 'Você não tem permissão para realizar esta ação.'],
